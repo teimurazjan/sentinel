@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sentinel · {{ 'Incidents' if request.endpoint == 'index' else 'Notifications' }}</title>
+<link rel="stylesheet" href="{{url_for('static',filename='desk.css')}}">
+<header><nav><a class="brand" href="/"><i></i>Sentinel</a>
+{% for endpoint,name in [('index','Incidents'),('notifications','Notifications')] %}
+<a {% if request.endpoint == endpoint %}aria-current="page"{% endif %} href="{{url_for(endpoint)}}">{{name}}</a>
+{% endfor %}<span class="demo">Local demo</span></nav></header>
+<main>
+{% for message in get_flashed_messages() %}<div role="alert">{{message}}</div>{% endfor %}
+{% block content %}{% endblock %}
+</main>
+<script src="{{url_for('static',filename='desk.js')}}"></script>
+</html>

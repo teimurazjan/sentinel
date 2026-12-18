@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="bar"><h1>Incident queue</h1><button id="open">＋ &nbsp; New incident</button></div>
+<div class="layout">
+<section class="panel queue" aria-label="Incident queue">
+<div class="filter">
+<input type="search" aria-label="Search incidents" placeholder="Search incidents" id="search">
+<select id="status" aria-label="Filter by status"><option value="">All statuses</option>
+{% for stage in states %}<option>{{stage}}</option>{% endfor %}</select></div>
+<div id="list">
+{% for c in cases %}
+<a href="{{url_for('index',key=c.id)}}" data-stage="{{c.status}}" {% if c.id == current.id %}aria-current="true"{% endif %}>
+<div class="split"><span class="code">INC-{{'%03d'|format(c.id)}}</span><span class="risk {{c.priority}}">{{c.priority}}</span></div>
+<strong>{{c.title}}</strong>
+<div class="meta">{{types[c.kind].label}} <span>·</span> {{c.status}}</div></a>
+{% endfor %}
+</div>
+<p id="empty" {% if cases %}hidden{% endif %}>No incidents match this view.</p>
+</section>
+{% if current %}
+{% set c = current %}{% set state = states[c.status] %}
+<article class="panel detail">
+<div class="split"><span class="code">INC-{{'%03d'|format(c.id)}} &nbsp; / &nbsp; {{types[c.kind].label}}</span><span class="risk {{c.priority}}">{{c.priority}}</span></div>
+<h2>{{c.title}}</h2>
+<ol class="progress">{% for name in states %}
+<li class="{{'done' if loop.index0 < events|length - 1 else 'now' if name == c.status else ''}}">{{name}}</li>{% endfor %}</ol>
+<div class="facts"><div><small>Evidence</small>{{c.evidence}}</div><div><small>Account</small>{{'Privileged' if c.privileged else 'Standard'}}</div><div><small>Base risk</small>{{c.base}}</div></div>
+{% if state.action %}
+<aside><b>Recommended response</b><p>{{c.advice}}</p></aside>
+<form class="advance" method="post" action="{{url_for('advance',key=c.id)}}">
+<input type="hidden" name="token" value="{{session.token}}"><input type="hidden" name="expected" value="{{c.status}}">
+<label for="note">{{state.prompt}} {% if c.status == 'New' %}<span>(optional)</span>{% endif %}</label>
+<div class="actions"><input name="note" id="note" maxlength="300" placeholder="Add an analyst note" {% if c.status != 'New' %}required{% endif %}>
+<button>{{state.action}} &nbsp; →</button></div>
+</form>
+{% else %}<aside><b>Incident resolved</b><p>Recovery verified. This record is closed.</p></aside>{% endif %}
+<h3>Activity</h3>
+{% for e in events %}<div class="event"><div class="split"><b>{{e.stage}}</b><time datetime="{{e.created.replace(' ','T')}}Z">{{e.created}} UTC</time></div><p>{{e.note}}</p></div>{% endfor %}
+</article>
+{% endif %}
+</div>
+<dialog id="new" aria-labelledby="dialog-title">
+<form action="/report" method="post"><input type="hidden" name="token" value="{{session.token}}">
+<div class="split"><h2 id="dialog-title">New incident</h2><button class="close" type="button" aria-label="Close">×</button></div>
+<label>Incident title<input name="title" required maxlength="90" pattern=".*\S.*" placeholder="Use a fictional example" autofocus></label>
+<label>Category<select name="kind">{% for key,t in types.items() %}<option value="{{key}}">{{t.label}}</option>{% endfor %}</select></label>
+<label id="phishing">Interaction<select name="interaction"><option value="received">Message received</option><option value="clicked">Link opened</option><option value="submitted">Credentials submitted</option></select></label>
+<label id="brute_force" hidden>Failed sign-ins in 10 min<input type="number" min="1" max="100000" name="attempts" value="10" required></label>
+<label class="check"><input type="checkbox" name="privileged">Privileged account</label>
+<button>Create incident</button>
+</form>
+</dialog>
+{% endblock %}
