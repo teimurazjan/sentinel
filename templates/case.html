@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}INC-{{'%03d'|format(c.id)}}{% endblock %}
+{% block content %}
+{% set state = states[c.status] %}
+<div class="crumb"><a class="action" href="/incidents">{{icon('arrow-left')}}Incidents</a><span>/</span><span class="code">INC-{{'%03d'|format(c.id)}}</span></div>
+<div class="case-heading">{{risk(c.priority)}}<h1>{{c.title}}</h1></div>
+<div class="detail-grid">
+<div>
+<section class="panel card">
+<div class="split"><h2>Response workflow</h2>{{stage(c.status)}}</div>
+<ol class="progress">
+{% for name in states %}
+<li class="{{'done' if loop.index0 < events|length - 1 else 'now' if name == c.status else ''}}"><i></i>{{name}}</li>
+{% endfor %}
+</ol>
+{% if state.action %}
+<aside>{{icon('shield-check')}}<div><b>Recommended response</b><p>{{c.advice}}</p></div></aside>
+<form class="advance" method="post" action="{{url_for('advance',key=c.id)}}">
+{{csrf()}}<input type="hidden" name="expected" value="{{c.status}}">
+<label for="note">{{state.prompt}} {% if c.status == 'New' %}<span class="muted">(optional)</span>{% endif %}</label>
+<div class="actions"><input name="note" id="note" maxlength="300" placeholder="Add an analyst note" {% if c.status != 'New' %}required{% endif %}>
+<button class="primary">{{state.action}}{{icon('arrow-right')}}</button></div>
+</form>
+{% else %}<aside>{{icon('circle-check')}}<div><b>Incident resolved</b><p>Recovery verified. This record is closed.</p></div></aside>{% endif %}
+</section>
+<section class="panel card history"><h2>Activity</h2>
+{% for e in events %}<div class="event"><div class="split"><b>{{e.stage}}</b>{{stamp(e.created)}}</div><p>{{e.note}}</p></div>{% endfor %}
+</section>
+</div>
+<section class="panel card facts"><h2>Risk assessment</h2>
+<dl>
+<dt>Incident type</dt><dd>{{types[c.kind].label}}</dd>
+<dt>Evidence</dt><dd>{{c.evidence}}</dd>
+<dt>Account</dt><dd>{{'Privileged' if c.privileged else 'Standard'}}</dd>
+<dt>Base risk</dt><dd>{{risk(c.base)}}</dd>
+<dt>Final severity</dt><dd>{{risk(c.priority)}}</dd>
+</dl>
+<p>{% if c.base!=c.priority %}The privileged account policy raised severity from {{c.base}} to {{c.priority}}.{% elif c.privileged %}The privileged account policy keeps low-risk findings at Low.{% else %}The standard account policy keeps the original risk level.{% endif %}</p>
+{% if mail %}<a href="/notifications" class="notice">{{icon('mail')}} Simulated email <span class="{{mail.status}}">{{mail.status}}</span>{{icon('chevron-right')}}</a>{% endif %}
+</section>
+</div>
+{% endblock %}

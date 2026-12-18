@@ -1,0 +1,26 @@
+{% macro icon(name) -%}<i class="i i-{{name}}" aria-hidden="true"></i>{%- endmacro %}
+{% macro risk(level) -%}<span class="risk {{level}}">{{level}}</span>{%- endmacro %}
+{% macro stage(status) -%}
+<span class="stage {{status}}">{{icon({'New':'circle-dot','Investigating':'progress','Contained':'shield-lock','Resolved':'circle-check'}[status])}}{{status}}</span>
+{%- endmacro %}
+{% macro stamp(date) -%}<time datetime="{{date.replace(' ','T')}}Z">{{date}} UTC</time>{%- endmacro %}
+{% macro csrf() -%}<input type="hidden" name="token" value="{{session.token}}">{%- endmacro %}
+{% macro add_button() -%}<button class="primary" data-open>{{icon('plus')}}New incident</button>{%- endmacro %}
+{% macro row_table(cases, types) %}
+{% if cases %}
+<div class="table-scroll"><table class="incidents">
+<thead><tr><th>ID</th><th>Incident</th><th>Type</th><th>Severity</th><th>Status</th><th>Reported</th><th></th></tr></thead>
+<tbody>
+{% for c in cases %}
+<tr data-go="{{url_for('detail',key=c.id)}}">
+<td class="code">INC-{{'%03d'|format(c.id)}}</td>
+<td><a class="title-link" href="{{url_for('detail',key=c.id)}}">{{c.title}}</a></td>
+<td>{{types[c.kind].label}}</td><td>{{risk(c.priority)}}</td>
+<td>{{stage(c.status)}}</td><td>{{stamp(c.created)}}</td><td>{{icon('chevron-right')}}</td>
+</tr>
+{% endfor %}
+</tbody></table></div>
+{% else %}
+<div class="empty">{{icon('inbox')}}<p>No incidents in this view.</p><a class="action" href="/incidents">See all incidents</a></div>
+{% endif %}
+{% endmacro %}

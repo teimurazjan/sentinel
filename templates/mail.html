@@ -1,11 +1,15 @@
 {% extends 'base.html' %}
+{% block title %}Notifications{% endblock %}
 {% block content %}
-<div class="bar"><h1>Notifications</h1></div>
-<p class="help">High and critical incidents generate a simulated email on creation. All messages stay on this device.</p>
+<div class="bar"><h1>Notifications</h1>{{add_button()}}</div>
 <section class="panel mail">
+<div class="split block-title"><h2>Email outbox</h2>
+{% if request.args.get('filter')=='failed' %}<a class="action" href="/notifications">View all</a>{% else %}<a class="action" href="?filter=failed">Failed ({{failures}})</a>{% endif %}</div>
+<p class="help">Simulated email for new High and Critical incidents. Messages stay on this device.</p>
 {% for r in rows %}<div class="message">
-<div><span class="code">INC-{{'%03d'|format(r.case_id)}} &nbsp; / &nbsp; Email</span><a href="{{url_for('index',key=r.case_id)}}">{{r.title}}</a></div>
+{{icon('mail-x' if r.status=='Failed' else 'mail-check')}}
+<div class="notification"><div class="meta"><span class="code">INC-{{'%03d'|format(r.case_id)}}</span>{{stamp(r.created)}}</div><a href="{{url_for('detail',key=r.case_id)}}">{{r.title}}</a></div>
 <div class="delivery"><span class="{{r.status}}">{{r.status}}</span><small>{{r.attempts}} attempt{{'s' if r.attempts!=1 else ''}}</small></div>
-{% if r.status == 'Failed' %}<form method="post" action="{{url_for('retry',key=r.case_id)}}"><input type="hidden" name="token" value="{{session.token}}"><button>Retry</button></form>{% endif %}
-</div>{% else %}<p>No simulated messages yet.</p>{% endfor %}
+{% if r.status == 'Failed' %}<form method="post" action="{{url_for('retry',key=r.case_id)}}">{{csrf()}}<button class="secondary">{{icon('refresh')}}Retry</button></form>{% endif %}
+</div>{% else %}<div class="empty">{{icon('inbox')}}<p>No messages in this view.</p></div>{% endfor %}
 </section>{% endblock %}

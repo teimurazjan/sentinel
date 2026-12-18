@@ -1,33 +1,32 @@
-const modal = document.querySelector('dialog');
-if (modal) {
-  document.querySelector('#open').onclick = () => modal.showModal();
-  modal.querySelector('.close').onclick = () => modal.close();
-  const kind = modal.querySelector('[name=kind]');
-  function showFields() {
-    for (const item of kind.options) {
-      const label = document.getElementById(item.value);
-      label.hidden = item.value !== kind.value;
-      label.querySelector('input,select').disabled = label.hidden;
-    }
+const dialog = document.querySelector('#new');
+for (const button of document.querySelectorAll('[data-open]')) {
+  button.onclick = () => dialog.showModal();
+}
+dialog.querySelector('[data-close]').onclick = () => dialog.close();
+const kind = dialog.querySelector('[name=kind]');
+function switchEvidence() {
+  for (const label of dialog.querySelectorAll('[data-kind]')) {
+    label.hidden = label.dataset.kind !== kind.value;
+    label.querySelector('input,select').disabled = label.hidden;
   }
-  kind.onchange = showFields;
-  showFields();
-  const search = document.querySelector('#search');
-  const statusFilter = document.querySelector('#status');
-  function filter() {
-    const query = search.value.trim().toLowerCase();
-    let visible = 0;
-    for (const entry of document.querySelectorAll('#list a')) {
-      entry.hidden = (statusFilter.value && entry.dataset.stage !== statusFilter.value)
-        || !entry.textContent.toLowerCase().includes(query);
-      if (!entry.hidden) visible++;
+}
+kind.onchange = switchEvidence;
+switchEvidence();
+
+for (const select of document.querySelectorAll('.source select,.period select')) {
+  select.onchange = () => select.form.requestSubmit();
+}
+for (const row of document.querySelectorAll('tr[data-go]')) {
+  row.addEventListener('click', event => {
+    if (!event.target.closest('a') && !window.getSelection().toString()) {
+      location.assign(row.dataset.go);
     }
-    document.querySelector('#empty').hidden = visible > 0;
-  }
-  search.oninput = statusFilter.onchange = filter;
-  filter();
+  });
 }
 for (const stamp of document.querySelectorAll('time')) {
-  stamp.textContent = new Date(stamp.dateTime).toLocaleString('en-GB',
-    {dateStyle: 'medium', timeStyle: 'short'});
+  const instant = new Date(stamp.dateTime);
+  stamp.title = instant.toLocaleString('en-GB');
+  const sameYear = instant.getFullYear() === new Date().getFullYear();
+  stamp.textContent = instant.toLocaleString('en-GB', {day:'numeric', month:'short',
+    year: sameYear ? undefined : 'numeric', hour: '2-digit', minute: '2-digit'});
 }

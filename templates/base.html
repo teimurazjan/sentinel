@@ -1,16 +1,54 @@
+{% from 'components.html' import icon, risk, stage, csrf, stamp, add_button, row_table with context %}
 <!DOCTYPE html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sentinel · {{ 'Incidents' if request.endpoint == 'index' else 'Notifications' }}</title>
-<link rel="stylesheet" href="{{url_for('static',filename='desk.css')}}">
-<header><nav><a class="brand" href="/"><i></i>Sentinel</a>
-{% for endpoint,name in [('index','Incidents'),('notifications','Notifications')] %}
-<a {% if request.endpoint == endpoint %}aria-current="page"{% endif %} href="{{url_for(endpoint)}}">{{name}}</a>
-{% endfor %}<span class="demo">Local demo</span></nav></header>
-<main>
+<meta name="color-scheme" content="dark">
+<title>Sentinel · {% block title %}Dashboard{% endblock %}</title>
+<link rel="stylesheet" href="/static/vendor/icons.css">
+<link rel="stylesheet" href="/static/desk.css?v=2">
+</head>
+<body>
+<header>
+<div class="shell head">
+<a class="brand" href="/" aria-label="Sentinel dashboard"><span class="emblem" aria-hidden="true"></span>Sentinel</a>
+<nav>
+{% for ep,name,symbol in [('dashboard','Dashboard','layout-dashboard'),('incidents','Incidents','stack'),('notifications','Notifications','bell')] %}
+<a {% if request.endpoint == ep or (ep=='incidents' and request.endpoint=='detail') %}aria-current="page"{% endif %} href="{{url_for(ep)}}">{{icon(symbol)}}{{name}}{% if ep=='notifications' and failures %}<span class="warn-dot" aria-label="{{failures}} failed"></span>{% endif %}</a>
+{% endfor %}
+</nav>
+<div class="source">
+{% if can_switch %}
+<form method="post" action="/workspace">{{csrf()}}
+<label class="workspace"><span class="light"></span>
+<select name="source" aria-label="Workspace">
+<option value="demo" {{'selected' if g.source=='demo'}}>Demo workspace</option>
+<option value="local" {{'selected' if g.source=='local'}}>My incidents</option>
+</select>{{icon('chevron-down')}}</label></form>
+{% else %}My incidents{% endif %}
+</div>
+</div></header>
+<main class="shell">
 {% for message in get_flashed_messages() %}<div role="alert">{{message}}</div>{% endfor %}
 {% block content %}{% endblock %}
 </main>
-<script src="{{url_for('static',filename='desk.js')}}"></script>
+<dialog id="new" aria-labelledby="dialog-title">
+<form method="post" action="/report">{{csrf()}}
+<div class="split"><h2 id="dialog-title">New incident</h2><button class="flat" type="button" aria-label="Close" data-close>{{icon('x')}}</button></div>
+<label>Incident title<input name="title" required maxlength="90" pattern=".*\S.*" placeholder="Describe the event" autofocus></label>
+<label>Incident type<select name="kind">{% for key,t in types.items() %}<option value="{{key}}">{{t.label}}</option>{% endfor %}</select></label>
+{% for key,t in types.items() %}
+<label data-kind="{{key}}" {% if not loop.first %}hidden{% endif %}>{{t.prompt}}
+{% if t.choices %}
+<select name="{{t.field}}">{% for value,name in t.choices.items() %}<option value="{{value}}">{{name}}</option>{% endfor %}</select>
+{% else %}<input type="number" min="1" max="100000" name="{{t.field}}" value="10" required>{% endif %}</label>
+{% endfor %}
+<label class="check"><input type="checkbox" name="privileged">Privileged account</label>
+<button class="primary">Create incident{{icon('arrow-right')}}</button>
+</form>
+</dialog>
+<script src="/static/desk.js?v=2"></script>
+{% block scripts %}{% endblock %}
+</body>
 </html>

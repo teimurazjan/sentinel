@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="bar">
+<h1>Security overview</h1>
+<div class="tools">
+<form class="period" method="get">{{icon('calendar')}}
+<select name="days" aria-label="Reporting period">
+{% for d in ranges %}<option value="{{d}}" {{'selected' if d==days}}>Last {{d}} days</option>{% endfor %}
+</select>{{icon('chevron-down')}}</form>
+{{add_button()}}</div></div>
+<section class="stats" aria-label="Incidents by severity">
+{% for level,info in stats.items() %}
+<a href="{{url_for('incidents',days=days,priority=level)}}" class="panel stat {{level}}">
+<div class="label">{{icon(['alert-octagon','chevrons-up','minus','chevrons-down'][loop.index0])}}{{level}}</div>
+<div class="stat-data"><strong>{{info.total}}</strong><span>{{info.active}} open</span></div>
+<div class="mini" aria-hidden="true">
+{% for value in info.bars %}<i style="--height:{{ (value*100 / ([info.bars|max,1]|max))|round|int }}%" class="{{'zero' if value==0}}"></i>{% endfor %}
+</div>
+</a>
+{% endfor %}
+</section>
+<div class="graphs">
+<section class="panel trend">
+<div class="split"><h2>Incident activity</h2>
+<div class="key"><button type="button" data-series="0" aria-pressed="true">Reported</button><button type="button" data-series="1" aria-pressed="true">High &amp; critical</button></div></div>
+<div class="plot"><canvas id="trend" role="img" aria-label="Daily incident volume for the last {{days}} days"></canvas></div>
+<details class="data-values"><summary>Chart data</summary>
+{% for day in chart.dates %}<div>{{day}} · {{chart.received[loop.index0]}} reported · {{chart.urgent[loop.index0]}} high or critical</div>{% endfor %}
+</details>
+</section>
+<section class="panel categories"><h2>Incidents by type</h2>
+<div class="distribution">
+<div class="ring {{'none' if not total}}"><canvas id="ring" aria-label="Incident types" role="img"></canvas><div><strong>{{total}}</strong><span>Total</span></div></div>
+<div class="category-list">
+{% for key,number in by_type.items() %}
+<a class="cat" href="{{url_for('incidents',kind=key,days=days)}}"><i></i><span>{{types[key].label}}</span><strong>{{number}}</strong><small>{{(number*100/total)|round|int if total else 0}}%</small></a>
+{% endfor %}
+</div></div>
+</section>
+</div>
+<section class="panel records">
+<div class="split block-title"><h2>Recent incidents</h2><a class="action" href="{{url_for('incidents',days=days)}}">View all {{icon('arrow-right')}}</a></div>
+{{row_table(cases,types)}}
+</section>
+{% endblock %}
+{% block scripts %}
+<script type="application/json" id="data">{{chart|tojson}}</script>
+<script src="/static/vendor/chart.min.js"></script>
+<script src="/static/dashboard.js"></script>
+{% endblock %}

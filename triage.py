@@ -47,6 +47,42 @@ class BruteForce:
         return Finding(evidence, "High", "Review sign-ins and check for an unexpected success.")
 
 
+@dataclass(frozen=True)
+class Malware:
+    signal: str
+
+    def analyze(self):
+        rules = {
+            "blocked": Finding("File blocked before execution", "Low",
+                               "Check the quarantine record and file origin."),
+            "detected": Finding("Suspicious file detected", "Medium",
+                                "Review the endpoint alert and verify file ownership."),
+            "executed": Finding("Execution confirmed", "High",
+                                "Request endpoint isolation and preserve the incident logs."),
+        }
+        if self.signal not in rules:
+            raise ValueError("Select an endpoint observation.")
+        return rules[self.signal]
+
+
+@dataclass(frozen=True)
+class UnauthorizedAccess:
+    signal: str
+
+    def analyze(self):
+        rules = {
+            "denied": Finding("Access denied", "Low",
+                              "Check the access policy and the user's assigned role."),
+            "unusual": Finding("Unrecognized sign-in", "Medium",
+                               "Confirm the sign-in with the account owner."),
+            "confirmed": Finding("Unauthorized access confirmed", "High",
+                                 "Revoke unexpected sessions and review recent activity."),
+        }
+        if self.signal not in rules:
+            raise ValueError("Select an access observation.")
+        return rules[self.signal]
+
+
 # Strategy: the same evidence can be assessed under either impact policy.
 class RiskPolicy(Protocol):
     def priority(self, base: str) -> str: ...
@@ -76,6 +112,10 @@ class Intake(ABC):
 
 class PhishingIntake(Intake):
     label = "Phishing"
+    field = "interaction"
+    prompt = "Interaction"
+    choices = {"received": "Message received", "clicked": "Link opened",
+               "submitted": "Credentials submitted"}
 
     def create_incident(self, value):
         return Phishing(value)
@@ -83,6 +123,9 @@ class PhishingIntake(Intake):
 
 class BruteForceIntake(Intake):
     label = "Brute force"
+    field = "attempts"
+    prompt = "Failed sign-ins in 10 minutes"
+    choices = {}
 
     def create_incident(self, value):
         if not value.isascii() or not value.isdecimal() or len(value) > 6:
@@ -90,7 +133,32 @@ class BruteForceIntake(Intake):
         return BruteForce(int(value))
 
 
-INTAKES = {"phishing": PhishingIntake(), "brute_force": BruteForceIntake()}
+class MalwareIntake(Intake):
+    label = "Malware"
+    field = "endpoint"
+    prompt = "Endpoint observation"
+    choices = {"blocked": "File blocked before execution", "detected": "Suspicious file detected",
+               "executed": "Execution confirmed"}
+
+    def create_incident(self, value):
+        return Malware(value)
+
+
+class AccessIntake(Intake):
+    label = "Unauthorized access"
+    field = "access"
+    prompt = "Access observation"
+    choices = {"denied": "Access denied", "unusual": "Unrecognized sign-in",
+               "confirmed": "Unauthorized access confirmed"}
+
+    def create_incident(self, value):
+        return UnauthorizedAccess(value)
+
+
+INTAKES = {
+    "phishing": PhishingIntake(), "brute_force": BruteForceIntake(),
+    "malware": MalwareIntake(), "unauthorized_access": AccessIntake(),
+}
 
 
 def evaluate(kind, value, privileged=False):
