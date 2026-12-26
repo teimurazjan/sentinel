@@ -95,7 +95,7 @@ With the Git history available, run `git diff baseline policies -- triage.py` an
 
 ## Scope
 
-AI-generated teaching example. Use only fictional information. The application has no user accounts, external integrations, live detection or automated remediation. Events are synchronous. The local mail table simulates delivery and manual retry. A real deployment would need access control, data protection, resilient background delivery and validated risk policies. The development server is bound to loopback.
+Use only fictional information. The application has no user accounts, external integrations, live detection or automated remediation. Events are synchronous. The local mail table simulates delivery and manual retry. A real deployment would need access control, data protection, resilient background delivery and validated risk policies. The development server is bound to loopback.
 
 ## Offline front end
 
