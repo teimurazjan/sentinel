@@ -4,6 +4,10 @@
 
 A local design-patterns example in Python, Flask and SQLite. An analyst records a fictional incident, checks its priority and documents the response. The example uses four incident categories, four workflow states and two synchronous event listeners.
 
+## Final Exam Video
+
+[Watch the project defense on YouTube](https://youtu.be/f5TcvPT6UCw) — Timur Kim, SIS-2413CS.
+
 ![Security overview with sample data](docs/dashboard.png)
 
 ## Run locally
